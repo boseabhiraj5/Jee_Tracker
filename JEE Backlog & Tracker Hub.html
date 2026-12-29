@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JEE 2028 Backlog & Tracker Hub</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for interactive graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+        /* Smooth transitions */
+        .tab-btn.active {
+            background-color: #3b82f6;
+            color: #ffffff;
+            border-color: #3b82f6;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight text-white">JEE 2028 Tracker Hub</h1>
+                    <p class="text-xs text-slate-400">Prerequisite-First Backlog Destroyer & Mock Analytics</p>
+                </div>
+            </div>
+
+            <!-- Overall Stats Mini Bar -->
+            <div class="flex items-center gap-4 text-sm">
+                <div class="bg-slate-800/80 border border-slate-700 rounded-lg px-3 py-1.5 flex items-center gap-2">
+                    <span class="text-slate-400">Overall:</span>
+                    <span id="overall-percent" class="font-bold text-blue-400">0%</span>
+                </div>
+                <div class="bg-slate-800/80 border border-slate-700 rounded-lg px-3 py-1.5 flex items-center gap-2">
+                    <span class="text-slate-400">Backlogs Left:</span>
+                    <span id="backlogs-left-count" class="font-bold text-amber-400">0</span>
+                </div>
+                <button onclick="resetDataModal()" class="text-xs text-slate-400 hover:text-rose-400 transition px-2 py-1 rounded border border-slate-700 hover:border-rose-500/40">
+                    Reset
+                </button>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-3 flex gap-2 overflow-x-auto">
+            <button onclick="switchTab('tracker')" id="tab-tracker" class="tab-btn active whitespace-nowrap px-4 py-2 rounded-lg text-sm font-medium border border-slate-700 bg-slate-800 text-slate-300 transition">
+                📋 Chapter Tracker
+            </button>
+            <button onclick="switchTab('scheduler')" id="tab-scheduler" class="tab-btn whitespace-nowrap px-4 py-2 rounded-lg text-sm font-medium border border-slate-700 bg-slate-800 text-slate-300 transition">
+                📅 Auto Timetable
+            </button>
+            <button onclick="switchTab('analytics')" id="tab-analytics" class="tab-btn whitespace-nowrap px-4 py-2 rounded-lg text-sm font-medium border border-slate-700 bg-slate-800 text-slate-300 transition">
+                📊 Graphs & Mock Tests
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- Notification Banner / Toast -->
+        <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-800 border border-blue-500/50 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 text-sm transition-all">
+            <span id="toast-msg">Saved!</span>
+        </div>
+
+        <!-- ==================== TAB 1: CHAPTER TRACKER ==================== -->
+        <section id="view-tracker" class="space-y-6">
+            <!-- Filters -->
+            <div class="bg-slate-800/60 border border-slate-700/80 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1">Subject:</span>
+                    <button onclick="setFilter('subject', 'All')" class="filter-sub active px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-600 text-white">All</button>
+                    <button onclick="setFilter('subject', 'Physics')" class="filter-sub px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-700 text-slate-300 hover:bg-slate-600">Physics</button>
+                    <button onclick="setFilter('subject', 'Chemistry')" class="filter-sub px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-700 text-slate-300 hover:bg-slate-600">Chemistry</button>
+                    <button onclick="setFilter('subject', 'Mathematics')" class="filter-sub px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-700 text-slate-300 hover:bg-slate-600">Maths</button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1">Priority:</span>
+                    <button onclick="setFilter('priority', 'All')" class="filter-prio active px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white">All</button>
+                    <button onclick="setFilter('priority', 'Prerequisite')" class="filter-prio px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-700 text-slate-300 hover:bg-slate-600">1. Prerequisite</button>
+                    <button onclick="setFilter('priority', 'Core')" class="filter-prio px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-700 text-slate-300 hover:bg-slate-600">2. Core/Mediocre</button>
+                    <button onclick="setFilter('priority', 'Advanced')" class="filter-prio px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-700 text-slate-300 hover:bg-slate-600">3. Adv/Extra</button>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <select id="filter-class" onchange="renderChapters()" class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-1.5 focus:outline-none focus:border-blue-500">
+                        <option value="All">Class 11 & 12</option>
+                        <option value="11">Class 11 Only</option>
+                        <option value="12">Class 12 Only</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Legend -->
+            <div class="flex flex-wrap items-center gap-4 text-xs text-slate-400 px-1">
+                <span>Tip: A chapter is marked <strong class="text-emerald-400">Done</strong> when Theory + PYQs + Revision are all ticked.</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Do First (Prerequisite)</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Core / Mediocre</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span> JEE Adv / Late</span>
+            </div>
+
+            <!-- Chapters List Container -->
+            <div id="chapters-container" class="space-y-3">
+                <!-- Populated dynamically by JS -->
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: AUTO TIMETABLE SCHEDULER ==================== -->
+        <section id="view-scheduler" class="hidden space-y-6">
+            <div class="bg-slate-800/70 border border-slate-700 rounded-2xl p-6">
+                <h2 class="text-lg font-bold text-white mb-1">Backlog Finish Timetable Generator</h2>
+                <p class="text-sm text-slate-400 mb-5">Automatically schedules your <span class="text-amber-400 font-medium">unfinished chapters</span> in prerequisite-first order so you never get stuck.</p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1.5">Target Scope</label>
+                        <select id="sched-scope" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none">
+                            <option value="11">Class 11 Backlogs Only</option>
+                            <option value="12">Class 12 Backlogs Only</option>
+                            <option value="All">All Pending (11 + 12)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1.5">Chapters Per Week</label>
+                        <input id="sched-rate" type="number" min="1" max="15" value="3" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1.5">Start Date</label>
+                        <input id="sched-start" type="date" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <button onclick="generateTimetable()" class="w-full sm:w-auto px-6 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold rounded-xl shadow-lg transition text-sm">
+                    Generate Prerequisite Schedule
+                </button>
+            </div>
+
+            <!-- Output Timetable -->
+            <div id="timetable-output" class="space-y-4">
+                <!-- Populated dynamically -->
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: ANALYTICS & MOCK TESTS ==================== -->
+        <section id="view-analytics" class="hidden space-y-6">
+            <!-- Charts Row -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Syllabus Completion Chart -->
+                <div class="bg-slate-800/70 border border-slate-700 rounded-2xl p-5">
+                    <h3 class="text-base font-bold text-white mb-1">Subject-Wise Progress (%)</h3>
+                    <p class="text-xs text-slate-400 mb-4">Weighted by Theory (40%), PYQs (40%), and Revision (20%)</p>
+                    <div class="relative h-64 w-full">
+                        <canvas id="subjectChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Mock Test Trend Chart -->
+                <div class="bg-slate-800/70 border border-slate-700 rounded-2xl p-5">
+                    <h3 class="text-base font-bold text-white mb-1">Mock Test Score Trend</h3>
+                    <p class="text-xs text-slate-400 mb-4">Track your score & accuracy climb over time</p>
+                    <div class="relative h-64 w-full">
+                        <canvas id="mockChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Log New Mock Test -->
+            <div class="bg-slate-800/70 border border-slate-700 rounded-2xl p-6">
+                <h3 class="text-base font-bold text-white mb-4">Log a Mock Test Result</h3>
+                <form onsubmit="addMockTest(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+                    <input id="mock-name" required placeholder="Test Name (e.g. Part Test 1)" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none">
+                    <select id="mock-type" onchange="handleMockTypeChange()" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none">
+                        <option value="JEE Main">JEE Main</option>
+                        <option value="JEE Advanced">JEE Advanced</option>
+                        <option value="Short Practice">Short Practice</option>
+                    </select>
+                    <input id="mock-date" type="date" required class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none">
+                    <input id="mock-score" type="number" required placeholder="Score (e.g. 142)" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none">
+                    <input id="mock-total" type="number" required value="300" placeholder="Out of (300)" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none">
+                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl px-4 py-2 text-sm transition">
+                        + Add Result
+                    </button>
+                </form>
+
+                <!-- Mock Test History Table -->
+                <div class="mt-6 overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-700 text-slate-400 text-xs uppercase">
+                                <th class="py-2 pr-4">Test</th>
+                                <th class="py-2 pr-4">Type</th>
+                                <th class="py-2 pr-4">Date</th>
+                                <th class="py-2 pr-4">Score</th>
+                                <th class="py-2 pr-4">Percentage</th>
+                                <th class="py-2 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="mock-table-body" class="divide-y divide-slate-800">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Custom Confirmation Modal (No alert/confirm used) -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+            <h3 class="text-lg font-bold text-white mb-2">Reset All Progress?</h3>
+            <p class="text-sm text-slate-400 mb-6">This will clear all your ticked chapters and mock test logs saved in this browser.</p>
+            <div class="flex justify-end gap-3">
+                <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-700 text-slate-200 hover:bg-slate-600">Cancel</button>
+                <button onclick="confirmReset()" class="px-4 py-2 rounded-xl text-sm font-medium bg-rose-600 text-white hover:bg-rose-500">Yes, Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. MASTER SYLLABUS DATA (Prerequisite-First)
+        // ==========================================
+        const DEFAULT_CHAPTERS = [
+            // --- PHYSICS CLASS 11 ---
+            { id: 'p1', subject: 'Physics', cls: '11', priority: 'Prerequisite', name: 'Units, Dimensions & Errors', note: 'Required for all numericals & labs' },
+            { id: 'p2', subject: 'Physics', cls: '11', priority: 'Prerequisite', name: 'Basic Maths & Vectors / Kinematics', note: 'Backbone of Mechanics & Electromagnetism' },
+            { id: 'p3', subject: 'Physics', cls: '11', priority: 'Prerequisite', name: 'Laws of Motion & Friction', note: 'Core prerequisite for WPE & Rotation' },
+            { id: 'p4', subject: 'Physics', cls: '11', priority: 'Core', name: 'Work, Energy & Power', note: 'Used heavily in Electrostatics & Modern Physics' },
+            { id: 'p5', subject: 'Physics', cls: '11', priority: 'Core', name: 'COM & Rotational Motion', note: 'High weightage; needs NLM + WPE first' },
+            { id: 'p6', subject: 'Physics', cls: '11', priority: 'Core', name: 'Gravitation & Satellites', note: 'Direct analogy to Electrostatics' },
+            { id: 'p7', subject: 'Physics', cls: '11', priority: 'Core', name: 'Solids & Fluid Mechanics', note: 'Elasticity, Viscosity, Surface Tension' },
+            { id: 'p8', subject: 'Physics', cls: '11', priority: 'Core', name: 'Thermodynamics & KTG', note: 'High ROI chapter for both Main & Adv' },
+            { id: 'p9', subject: 'Physics', cls: '11', priority: 'Core', name: 'Oscillations (SHM) & Waves', note: 'Prerequisite for AC & Wave Optics' },
+            // --- PHYSICS CLASS 12 ---
+            { id: 'p10', subject: 'Physics', cls: '12', priority: 'Prerequisite', name: 'Electrostatics & Capacitance', note: 'Uses Vectors & Gravitation ideas' },
+            { id: 'p11', subject: 'Physics', cls: '12', priority: 'Prerequisite', name: 'Current Electricity & Circuits', note: 'High weightage, easy scoring' },
+            { id: 'p12', subject: 'Physics', cls: '12', priority: 'Core', name: 'Magnetic Effects & Magnetism', note: 'Builds on Current Electricity' },
+            { id: 'p13', subject: 'Physics', cls: '12', priority: 'Core', name: 'EMI & Alternating Current (AC)', note: 'Includes RC/LR/LC transients for Adv' },
+            { id: 'p14', subject: 'Physics', cls: '12', priority: 'Core', name: 'Ray & Wave Optics', note: 'Huge weightage in Main & Adv' },
+            { id: 'p15', subject: 'Physics', cls: '12', priority: 'Core', name: 'Modern Physics (Dual Nature, Atoms, Nuclei)', note: 'Highest ROI in JEE Physics' },
+            { id: 'p16', subject: 'Physics', cls: '12', priority: 'Advanced', name: 'Semiconductors & Experimental Skills', note: 'Vernier, Screw Gauge, Logic Gates, Labs' },
+
+            // --- CHEMISTRY CLASS 11 ---
+            { id: 'c1', subject: 'Chemistry', cls: '11', priority: 'Prerequisite', name: 'Mole Concept & Stoichiometry', note: 'Mandatory for all Physical Chemistry' },
+            { id: 'c2', subject: 'Chemistry', cls: '11', priority: 'Prerequisite', name: 'Atomic Structure & Periodic Table', note: 'Foundation for Chemical Bonding' },
+            { id: 'c3', subject: 'Chemistry', cls: '11', priority: 'Prerequisite', name: 'Chemical Bonding & Molecular Structure', note: 'Most important Inorganic chapter' },
+            { id: 'c4', subject: 'Chemistry', cls: '11', priority: 'Prerequisite', name: 'GOC & Isomerism (Organic Basics)', note: 'Do NOT touch 12th Organic without this' },
+            { id: 'c5', subject: 'Chemistry', cls: '11', priority: 'Core', name: 'Chemical Thermodynamics & Redox', note: 'Connects closely to Physics Thermo' },
+            { id: 'c6', subject: 'Chemistry', cls: '11', priority: 'Core', name: 'Chemical & Ionic Equilibrium', note: 'Needs Mole Concept + Logarithms' },
+            { id: 'c7', subject: 'Chemistry', cls: '11', priority: 'Core', name: 'Hydrocarbons & Purification', note: 'Core reactions base for Class 12' },
+            { id: 'c8', subject: 'Chemistry', cls: '11', priority: 'Advanced', name: 'States of Matter, s-Block, Hydrogen, Env. Chem', note: 'Extra/Adv-focused chapters' },
+            // --- CHEMISTRY CLASS 12 ---
+            { id: 'c9', subject: 'Chemistry', cls: '12', priority: 'Core', name: 'Solutions & Electrochemistry', note: 'High numerical weightage' },
+            { id: 'c10', subject: 'Chemistry', cls: '12', priority: 'Core', name: 'Chemical Kinetics', note: 'Easy, guaranteed marks' },
+            { id: 'c11', subject: 'Chemistry', cls: '12', priority: 'Core', name: 'd- & f-Block & Coordination Compounds', note: 'Must-do Inorganic scoring block' },
+            { id: 'c12', subject: 'Chemistry', cls: '12', priority: 'Core', name: 'Haloalkanes, Alcohols, Phenols & Ethers', note: 'Requires GOC & Hydrocarbons' },
+            { id: 'c13', subject: 'Chemistry', cls: '12', priority: 'Core', name: 'Aldehydes, Ketones, Acids & Amines', note: 'Heavyweight Organic synthesis' },
+            { id: 'c14', subject: 'Chemistry', cls: '12', priority: 'Core', name: 'Biomolecules & Practical Salt Analysis', note: 'Direct NCERT + lab questions' },
+            { id: 'c15', subject: 'Chemistry', cls: '12', priority: 'Advanced', name: 'Solid State, Surface Chem, Metallurgy, Polymers', note: 'JEE Advanced Extra chapters' },
+
+            // --- MATHEMATICS CLASS 11 ---
+            { id: 'm1', subject: 'Mathematics', cls: '11', priority: 'Prerequisite', name: 'Basic Maths, Logarithms & Quadratic Eq.', note: 'Used in literally every chapter' },
+            { id: 'm2', subject: 'Mathematics', cls: '11', priority: 'Prerequisite', name: 'Trigonometric Functions & Identities', note: 'Essential for Calculus & Coordinate' },
+            { id: 'm3', subject: 'Mathematics', cls: '11', priority: 'Prerequisite', name: 'Sets, Relations & Functions', note: 'Gateway to Class 12 Calculus' },
+            { id: 'm4', subject: 'Mathematics', cls: '11', priority: 'Core', name: 'Sequences & Series + Binomial Theorem', note: 'High-scoring Algebra pair' },
+            { id: 'm5', subject: 'Mathematics', cls: '11', priority: 'Core', name: 'Permutations & Combinations (P&C)', note: 'Prerequisite for Probability' },
+            { id: 'm6', subject: 'Mathematics', cls: '11', priority: 'Core', name: 'Complex Numbers', note: 'Good mix of Algebra & Geometry' },
+            { id: 'm7', subject: 'Mathematics', cls: '11', priority: 'Core', name: 'Straight Lines & Circles', note: 'Foundation for all Conics' },
+            { id: 'm8', subject: 'Mathematics', cls: '11', priority: 'Core', name: 'Conic Sections (Parabola, Ellipse, Hyperbola)', note: 'Formula-heavy; high ROI in Main' },
+            { id: 'm9', subject: 'Mathematics', cls: '11', priority: 'Advanced', name: 'Properties/Solution of Triangles', note: 'JEE Advanced Extra' },
+            // --- MATHEMATICS CLASS 12 ---
+            { id: 'm10', subject: 'Mathematics', cls: '12', priority: 'Prerequisite', name: 'Limits, Continuity & Differentiability', note: 'Foundation of all Calculus' },
+            { id: 'm11', subject: 'Mathematics', cls: '12', priority: 'Core', name: 'Matrices & Determinants', note: 'Very high weightage & relatively easy' },
+            { id: 'm12', subject: 'Mathematics', cls: '12', priority: 'Core', name: 'Application of Derivatives (AOD)', note: 'Includes LMVT & Rolle’s for Adv' },
+            { id: 'm13', subject: 'Mathematics', cls: '12', priority: 'Core', name: 'Indefinite & Definite Integration + Area', note: 'Massive weightage in Main & Adv' },
+            { id: 'm14', subject: 'Mathematics', cls: '12', priority: 'Core', name: 'Differential Equations', note: 'Guaranteed 1-2 questions every shift' },
+            { id: 'm15', subject: 'Mathematics', cls: '12', priority: 'Core', name: 'Vectors & 3D Geometry', note: 'Highest ROI in JEE Maths' },
+            { id: 'm16', subject: 'Mathematics', cls: '12', priority: 'Core', name: 'Probability & Statistics', note: 'Requires P&C basics' }
+        ];
+
+        const DEFAULT_MOCKS = [
+            { id: 1, name: 'Diagnostic Mock 1', type: 'JEE Main', date: '2026-10-15', score: 112, total: 300 },
+            { id: 2, name: 'Part Test (Mech + GOC)', type: 'Short Practice', date: '2026-11-12', score: 74, total: 100 },
+            { id: 3, name: 'Full Syllabus Minor', type: 'JEE Advanced', date: '2026-12-10', score: 164, total: 360 }
+        ];
+
+        // ==========================================
+        // 2. STATE & LOCALSTORAGE
+        // ==========================================
+        let progress = JSON.parse(localStorage.getItem('jee2028_progress')) || {};
+        let mocks = JSON.parse(localStorage.getItem('jee2028_mocks')) || DEFAULT_MOCKS;
+
+        let filters = { subject: 'All', priority: 'All' };
+        let subjectChartInstance = null;
+        let mockChartInstance = null;
+
+        function saveState() {
+            localStorage.setItem('jee2028_progress', JSON.stringify(progress));
+            localStorage.setItem('jee2028_mocks', JSON.stringify(mocks));
+        }
+
+        function getChapState(id) {
+            if (!progress[id]) progress[id] = { theory: false, pyq: false, rev: false };
+            return progress[id];
+        }
+
+        function isChapDone(id) {
+            const s = getChapState(id);
+            return s.theory && s.pyq && s.rev;
+        }
+
+        // ==========================================
+        // 3. UI RENDERING & INTERACTIONS
+        // ==========================================
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 2000);
+        }
+
+        function switchTab(tabId) {
+            ['tracker', 'scheduler', 'analytics'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabId);
+                document.getElementById(`tab-${t}`).classList.toggle('active', t === tabId);
+            });
+            if (tabId === 'analytics') {
+                setTimeout(() => renderCharts(), 50);
+            }
+            if (tabId === 'scheduler' && !document.getElementById('timetable-output').innerHTML.trim()) {
+                generateTimetable();
+            }
+        }
+
+        function setFilter(type, value) {
+            filters[type] = value;
+            const selector = type === 'subject' ? '.filter-sub' : '.filter-prio';
+            document.querySelectorAll(selector).forEach(btn => {
+                const isActive = btn.textContent.includes(value) || (value === 'All' && btn.textContent === 'All');
+                btn.classList.toggle('active', isActive);
+                if (type === 'subject') {
+                    btn.className = isActive
+                        ? 'filter-sub active px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-600 text-white'
+                        : 'filter-sub px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-700 text-slate-300 hover:bg-slate-600';
+                } else {
+                    btn.className = isActive
+                        ? 'filter-prio active px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white'
+                        : 'filter-prio px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-700 text-slate-300 hover:bg-slate-600';
+                }
+            });
+            renderChapters();
+        }
+
+        function toggleCheck(id, field) {
+            const s = getChapState(id);
+            s[field] = !s[field];
+            saveState();
+            updateHeaderStats();
+            renderChapters();
+            if (!document.getElementById('view-analytics').classList.contains('hidden')) {
+                renderCharts();
+            }
+        }
+
+        function updateHeaderStats() {
+            let totalWeight = DEFAULT_CHAPTERS.length * 100;
+            let earnedWeight = 0;
+            let leftCount = 0;
+
+            DEFAULT_CHAPTERS.forEach(ch => {
+                const s = getChapState(ch.id);
+                if (s.theory) earnedWeight += 40;
+                if (s.pyq) earnedWeight += 40;
+                if (s.rev) earnedWeight += 20;
+                if (!isChapDone(ch.id)) leftCount++;
+            });
+
+            const pct = Math.round((earnedWeight / totalWeight) * 100);
+            document.getElementById('overall-percent').textContent = `${pct}%`;
+            document.getElementById('backlogs-left-count').textContent = leftCount;
+        }
+
+        function renderChapters() {
+            const container = document.getElementById('chapters-container');
+            const clsFilter = document.getElementById('filter-class').value;
+
+            const filtered = DEFAULT_CHAPTERS.filter(ch => {
+                if (filters.subject !== 'All' && ch.subject !== filters.subject) return false;
+                if (filters.priority !== 'All' && ch.priority !== filters.priority) return false;
+                if (clsFilter !== 'All' && ch.cls !== clsFilter) return false;
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="text-center py-12 text-slate-400 bg-slate-800/40 rounded-2xl border border-slate-800">No chapters match this filter.</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(ch => {
+                const s = getChapState(ch.id);
+                const done = s.theory && s.pyq && s.rev;
+
+                const prioBadge = ch.priority === 'Prerequisite'
+                    ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                    : ch.priority === 'Core'
+                        ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                        : 'bg-purple-500/15 text-purple-400 border-purple-500/30';
+
+                const subBadge = ch.subject === 'Physics'
+                    ? 'text-cyan-400'
+                    : ch.subject === 'Chemistry'
+                        ? 'text-emerald-400'
+                        : 'text-pink-400';
+
+                return `
+                <div class="bg-slate-800/70 border ${done ? 'border-emerald-500/40 bg-emerald-950/10' : 'border-slate-700/80'} rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition">
+                    <div class="space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-bold uppercase ${subBadge}">${ch.subject}</span>
+                            <span class="text-xs text-slate-500">•</span>
+                            <span class="text-xs font-medium text-slate-300">Class ${ch.cls}</span>
+                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${prioBadge}">${ch.priority}</span>
+                            ${done ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400">DONE</span>' : ''}
+                        </div>
+                        <h3 class="text-base font-semibold ${done ? 'text-slate-400 line-through' : 'text-white'}">${ch.name}</h3>
+                        <p class="text-xs text-slate-400">${ch.note}</p>
+                    </div>
+
+                    <!-- 3-State Checkboxes -->
+                    <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                        <button onclick="toggleCheck('${ch.id}', 'theory')" class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border transition ${s.theory ? 'bg-blue-600/20 border-blue-500 text-blue-300' : 'bg-slate-900/70 border-slate-700 text-slate-400 hover:border-slate-500'}">
+                            <span class="w-4 h-4 rounded flex items-center justify-center border ${s.theory ? 'bg-blue-500 border-blue-500 text-white' : 'border-slate-500'}">${s.theory ? '✓' : ''}</span>
+                            Theory
+                        </button>
+                        <button onclick="toggleCheck('${ch.id}', 'pyq')" class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border transition ${s.pyq ? 'bg-amber-600/20 border-amber-500 text-amber-300' : 'bg-slate-900/70 border-slate-700 text-slate-400 hover:border-slate-500'}">
+                            <span class="w-4 h-4 rounded flex items-center justify-center border ${s.pyq ? 'bg-amber-500 border-amber-500 text-white' : 'border-slate-500'}">${s.pyq ? '✓' : ''}</span>
+                            PYQs
+                        </button>
+                        <button onclick="toggleCheck('${ch.id}', 'rev')" class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border transition ${s.rev ? 'bg-emerald-600/20 border-emerald-500 text-emerald-300' : 'bg-slate-900/70 border-slate-700 text-slate-400 hover:border-slate-500'}">
+                            <span class="w-4 h-4 rounded flex items-center justify-center border ${s.rev ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-500'}">${s.rev ? '✓' : ''}</span>
+                            Revised
+                        </button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 4. AUTO TIMETABLE GENERATOR
+        // ==========================================
+        function generateTimetable() {
+            const scope = document.getElementById('sched-scope').value;
+            const rate = Math.max(1, parseInt(document.getElementById('sched-rate').value) || 3);
+            const startInput = document.getElementById('sched-start').value;
+            const startDate = startInput ? new Date(startInput) : new Date();
+
+            const priorityRank = { 'Prerequisite': 1, 'Core': 2, 'Advanced': 3 };
+
+            const pending = DEFAULT_CHAPTERS
+                .filter(ch => (scope === 'All' || ch.cls === scope) && !isChapDone(ch.id))
+                .sort((a, b) => priorityRank[a.priority] - priorityRank[b.priority]);
+
+            const output = document.getElementById('timetable-output');
+
+            if (pending.length === 0) {
+                output.innerHTML = `<div class="bg-emerald-900/20 border border-emerald-500/40 rounded-2xl p-8 text-center text-emerald-300 font-semibold">All chapters in this scope are completed! Great job!</div>`;
+                return;
+            }
+
+            let html = '';
+            let weekNum = 1;
+            for (let i = 0; i < pending.length; i += rate) {
+                const chunk = pending.slice(i, i + rate);
+                const wStart = new Date(startDate);
+                wStart.setDate(startDate.getDate() + (weekNum - 1) * 7);
+                const wEnd = new Date(wStart);
+                wEnd.setDate(wStart.getDate() + 6);
+
+                const dateLabel = `${wStart.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })} – ${wEnd.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}`;
+
+                html += `
+                <div class="bg-slate-800/70 border border-slate-700 rounded-2xl overflow-hidden">
+                    <div class="bg-slate-900/80 px-5 py-3 border-b border-slate-700 flex items-center justify-between">
+                        <span class="font-bold text-white text-sm">Week ${weekNum}</span>
+                        <span class="text-xs text-slate-400">${dateLabel}</span>
+                    </div>
+                    <div class="p-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+                        ${chunk.map(ch => `
+                            <div class="bg-slate-900/60 border border-slate-700/80 rounded-xl p-3">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-[11px] font-bold uppercase text-blue-400">${ch.subject} (${ch.cls}th)</span>
+                                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">${ch.priority}</span>
+                                </div>
+                                <p class="text-sm font-medium text-white">${ch.name}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>`;
+                weekNum++;
+            }
+
+            output.innerHTML = `<p class="text-xs text-slate-400 px-1">Showing <strong class="text-white">${pending.length}</strong> pending chapters scheduled across <strong class="text-white">${weekNum - 1}</strong> weeks.</p>` + html;
+        }
+
+        // ==========================================
+        // 5. ANALYTICS & MOCK TESTS
+        // ==========================================
+        function getSubjectPercent(subject) {
+            const list = DEFAULT_CHAPTERS.filter(c => c.subject === subject);
+            let earned = 0;
+            list.forEach(ch => {
+                const s = getChapState(ch.id);
+                if (s.theory) earned += 40;
+                if (s.pyq) earned += 40;
+                if (s.rev) earned += 20;
+            });
+            return Math.round(earned / (list.length * 100) * 100);
+        }
+
+        function renderCharts() {
+            // 1. Subject Progress Bar Chart
+            const ctxSub = document.getElementById('subjectChart').getContext('2d');
+            if (subjectChartInstance) subjectChartInstance.destroy();
+            subjectChartInstance = new Chart(ctxSub, {
+                type: 'bar',
+                data: {
+                    labels: ['Physics', 'Chemistry', 'Mathematics'],
+                    datasets: [{
+                        label: 'Completion %',
+                        data: [getSubjectPercent('Physics'), getSubjectPercent('Chemistry'), getSubjectPercent('Mathematics')],
+                        backgroundColor: ['#06b6d4', '#10b981', '#ec4899'],
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, max: 100, grid: { color: '#334155' }, ticks: { color: '#cbd5e1' } },
+                        x: { grid: { display: false }, ticks: { color: '#cbd5e1' } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            // 2. Mock Test Score Line Chart
+            const ctxMock = document.getElementById('mockChart').getContext('2d');
+            if (mockChartInstance) mockChartInstance.destroy();
+            mockChartInstance = new Chart(ctxMock, {
+                type: 'line',
+                data: {
+                    labels: mocks.map(m => m.name),
+                    datasets: [{
+                        label: 'Score %',
+                        data: mocks.map(m => Math.round((m.score / m.total) * 100)),
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.15)',
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 5,
+                        pointBackgroundColor: '#60a5fa'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, max: 100, grid: { color: '#334155' }, ticks: { color: '#cbd5e1' } },
+                        x: { grid: { color: '#1e293b' }, ticks: { color: '#cbd5e1' } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            renderMockTable();
+        }
+
+        function renderMockTable() {
+            const tbody = document.getElementById('mock-table-body');
+            tbody.innerHTML = mocks.map(m => {
+                const pct = Math.round((m.score / m.total) * 100);
+                const t = m.type || 'JEE Main';
+                const typeBadge = t === 'JEE Advanced'
+                    ? 'bg-purple-500/20 text-purple-300 border-purple-500/30'
+                    : t === 'Short Practice'
+                        ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+                        : 'bg-blue-500/20 text-blue-300 border-blue-500/30';
+                return `
+                <tr>
+                    <td class="py-3 pr-4 font-medium text-white">${m.name}</td>
+                    <td class="py-3 pr-4"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${typeBadge}">${t}</span></td>
+                    <td class="py-3 pr-4 text-slate-400 text-xs">${m.date}</td>
+                    <td class="py-3 pr-4 font-semibold text-blue-400">${m.score} / ${m.total}</td>
+                    <td class="py-3 pr-4"><span class="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-700 text-slate-200">${pct}%</span></td>
+                    <td class="py-3 text-right">
+                        <button onclick="deleteMock(${m.id})" class="text-xs text-rose-400 hover:text-rose-300">Delete</button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function handleMockTypeChange() {
+            const type = document.getElementById('mock-type').value;
+            const totalInput = document.getElementById('mock-total');
+            if (type === 'JEE Main') totalInput.value = 300;
+            else if (type === 'JEE Advanced') totalInput.value = 360;
+            else totalInput.value = 100;
+        }
+
+        function addMockTest(e) {
+            e.preventDefault();
+            const name = document.getElementById('mock-name').value.trim();
+            const type = document.getElementById('mock-type').value;
+            const date = document.getElementById('mock-date').value;
+            const score = parseInt(document.getElementById('mock-score').value);
+            const total = parseInt(document.getElementById('mock-total').value);
+            mocks.push({ id: Date.now(), name, type, date, score, total });
+            saveState();
+            e.target.reset();
+            handleMockTypeChange();
+            renderCharts();
+            showToast('Mock test logged!');
+        }
+
+        function deleteMock(id) {
+            mocks = mocks.filter(m => m.id !== id);
+            saveState();
+            renderCharts();
+        }
+
+        // Modal controls
+        function resetDataModal() {
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+        function closeResetModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+        }
+        function confirmReset() {
+            progress = {};
+            mocks = [...DEFAULT_MOCKS];
+            saveState();
+            closeResetModal();
+            updateHeaderStats();
+            renderChapters();
+            if (!document.getElementById('view-analytics').classList.contains('hidden')) renderCharts();
+            showToast('All data reset.');
+        }
+
+        // ==========================================
+        // 6. INITIALIZATION
+        // ==========================================
+        window.onload = function () {
+            document.getElementById('sched-start').valueAsDate = new Date();
+            updateHeaderStats();
+            renderChapters();
+        };
+    </script>
+</body>
+</html>
